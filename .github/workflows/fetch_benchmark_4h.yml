@@ -1,0 +1,39 @@
+name: Benchmark-4H laden (QQQ, Studie Marktampel)
+
+permissions:
+  contents: write
+
+# Nur manuell: lädt die 4H-Kerzen von QQQ ab 2016 über Alpaca nach
+# data/backtest_history/charts/_benchmark_4h.json (Studien zur Marktampel).
+on:
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - run: pip install pandas
+
+      - name: QQQ-4H-Kerzen über Alpaca laden
+        env:
+          ALPACA_API_KEY:    ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_API_SECRET: ${{ secrets.ALPACA_API_SECRET }}
+        run: python backtest_history/fetch_benchmark_4h.py QQQ
+
+      - name: Committen und pushen
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add data/backtest_history/charts/_benchmark_4h.json
+          git diff --staged --quiet || git commit -m "QQQ-4H-Kerzen für Studie Marktampel"
+          git pull --rebase origin master
+          git push origin master
